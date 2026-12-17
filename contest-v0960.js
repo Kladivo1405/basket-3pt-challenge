@@ -208,11 +208,20 @@
         try {
             window.BUArena && BUArena.shot(hit, game.made, game.results.length - game.made, game.score);
         } catch (_) {}
-        $("bu3ptCall").className = "feedback " + (hit ? "good" : "bad");
-        $("bu3ptCall").textContent = hit ? money ? "MONEYBALL! +2" : "BUCKET! +1" : "NO GOOD";
-        render();
+        const run = game;
+        let revealed = false;
+        $("bu3ptCall").className = "feedback";
+        $("bu3ptCall").textContent = money ? "MONEYBALL IN FLIGHT" : "IN FLIGHT";
+        const onResult = () => {
+            if (revealed || game !== run || run.ended) return;
+            revealed = true;
+            $("bu3ptCall").className = "feedback " + (hit ? "good" : "bad");
+            $("bu3ptCall").textContent = hit ? money ? "MONEYBALL! +2" : "BUCKET! +1" : "NO GOOD";
+            render();
+        };
         const next = () => {
-            if (!game || game.ended) return;
+            if (game !== run || run.ended) return;
+            onResult();
             game.shot++;
             if (game.shot >= 5) {
                 game.shot = 0;
@@ -237,6 +246,7 @@
         if (window.FTAnim) FTAnim.shoot({
             hit: hit,
             err: err,
+            onResult,
             streak: game.made
         }, next); else setTimeout(next, 650);
     }

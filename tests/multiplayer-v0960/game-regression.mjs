@@ -17,12 +17,20 @@ await R.match('parket',true,'one-real-match','cpu:easy');await R.match('parket',
 await R.match('parket',true,'another-real-match','cpu:easy');assert.equal(JSON.parse(w.localStorage.getItem('bu_rank_local_v2:parket:cpu:easy')).wins,2,'a new match with the same score must still count');
 console.log('Ranking UI: seven games, exact milliseconds, literal malicious names, difficulty filters and duplicate-safe local match totals: PASS');
 // Run the actual timed game with a controlled clock and animation completions.
-const timedCode=fs.readFileSync(new URL('../../contest-v0960.js',import.meta.url),'utf8');let clock=1000;Object.defineProperty(w.performance,'now',{value:()=>clock});w.setInterval=()=>1;w.clearInterval=()=>{};let animation=null;
-w.FTAnim={setLook(){},setSpeed(){},mount(){},reset(){},setSpot(){},destroy(){},shoot(_,cb){animation=cb}};w.BU={solo(){}};w.BUArena={attach(){},detach(){},shot(){},clock(){}};w.BUTestUI={openAudio(){}};
+const timedCode=fs.readFileSync(new URL('../../contest-v0960.js',import.meta.url),'utf8');let clock=1000;Object.defineProperty(w.performance,'now',{value:()=>clock});w.setInterval=()=>1;w.clearInterval=()=>{};let animation=null, reveal=null;
+w.FTAnim={setLook(){},setSpeed(){},mount(){},reset(){},setSpot(){},destroy(){},shoot(options,cb){reveal=options.onResult;animation=cb}};w.BU={solo(){}};w.BUArena={attach(){},detach(){},shot(){},clock(){}};w.BUTestUI={openAudio(){}};
 const submitted=[];const originalTimed=R.timed;R.timed=async(result)=>{submitted.push(result);return {saved:true}};
 w.eval(timedCode.slice(0,timedCode.lastIndexOf('})();'))+';window.timedProbe={get game(){return game},shoot,finish};})();');
 const p={name:'Shooter',team:'Test',pct:40};let completed;const live=[];w.buCurrentLook=()=>({jersey:'#e03a3e',number:'77'});
-w.BU3PTContest.begin(p,r=>completed=r,event=>live.push(event));for(let i=0;i<25;i++){clock=1000+i*1700+.123;w.timedProbe.game.marker=50;w.timedProbe.shoot();assert(animation);clock+=i===24?5000:100;const cb=animation;animation=null;cb();}assert.equal(completed.made,25);assert.equal(completed.elapsedMs,40800);assert.equal(submitted.length,1);assert.equal(submitted[0].elapsedMs,40800,'last animation must not count');
+w.BU3PTContest.begin(p,r=>completed=r,event=>live.push(event));for(let i=0;i<25;i++){clock=1000+i*1700+.123;w.timedProbe.game.marker=50;w.timedProbe.shoot();assert(animation);
+if(i===0){
+ const score=w.document.getElementById('bu3ptScore');
+ assert.equal(score.textContent,'0','score stays hidden while the ball is in flight');
+ assert.equal(live.at(-1).score,1,'opponent event is still emitted at release');
+ reveal();
+ assert.equal(score.textContent,'1','the score appears at the rim');
+}
+clock+=i===24?5000:100;const cb=animation;animation=null;cb();}assert.equal(completed.made,25);assert.equal(completed.elapsedMs,40800);assert.equal(submitted.length,1);assert.equal(submitted[0].elapsedMs,40800,'last animation must not count');
 assert.equal(live.length,26);assert.equal(live[0].shots.length,0);assert.equal(live.at(-1).shots.length,25);assert.equal(live.at(-1).score,30);assert.equal(live.at(-1).look.number,'77');assert(live.at(-1).shots.every((event,i)=>event.n===i+1));console.log('Actual timed game: all 25 makes, millisecond release timing, last animation excluded, callback and leaderboard share the same result: PASS');
 clock=100000;completed=null;w.BU3PTContest.begin(p,r=>completed=r);w.timedProbe.game.marker=50;w.timedProbe.shoot();animation();animation=null;clock=160000;w.timedProbe.game.marker=50;w.timedProbe.shoot();assert.equal(completed.results.length,1,'expired shot must not be accepted even without a timer tick');assert.equal(completed.elapsedMs,60000);assert.equal(submitted.length,2);
 clock=200000;w.BU3PTContest.begin(p);w.timedProbe.game.marker=50;w.timedProbe.shoot();w.timedProbe.finish(true);assert.equal(submitted.length,2,'manual quit cannot submit a ranked run');assert(w.document.querySelector('#bu3ptContestResult').textContent.includes('Unfinished run'));assert(w.document.querySelector('#bu3ptContestResult').textContent.includes('elapsed'));assert(w.document.querySelector('#bu3ptResultBoard'));
